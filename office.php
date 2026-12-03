@@ -1,0 +1,22 @@
+<?php
+require_once __DIR__ . '/includes/init.php'; require_once __DIR__ . '/includes/product_card.php';
+$pageTitle = 'Office Supplies'; $metaDesc = 'Office stationery, files, folders, printing supplies and bulk offers from ARK Form Center.';
+$slugs = ['office-accessories', 'files-folders', 'printing-supplies', 'paper-products'];
+$in = implode(',', array_fill(0, count($slugs), '?'));
+$cs = $pdo->prepare("SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id AND p.status='published') n FROM categories c WHERE c.status='active' AND c.slug IN ($in) ORDER BY display_order"); $cs->execute($slugs); $cats = $cs->fetchAll();
+$prods = fetch_products("p.category_id IN (SELECT id FROM categories WHERE slug IN ($in))", $slugs, 'p.is_featured DESC, p.view_count DESC', 12);
+$pk = fetch_packages("k.audience='office'"); $offers = fetch_offers('office');
+require __DIR__ . '/includes/header.php';
+page_hero('Office Supplies', [], 'Stationery, files, printing supplies and business forms for offices, institutions and business customers.');
+?>
+<section class="section"><div class="container">
+  <div class="section-head"><div><span class="eyebrow">Categories</span><h2>Everything for the office</h2><p>Office accessories, filing, printing supplies and paper - with bulk quotations available.</p></div><?php if (current_user() && current_user()['role'] === 'customer'): ?><button class="btn btn-ark" data-bs-toggle="modal" data-bs-target="#quoteModal" data-quote="Bulk office order"><i class="bi bi-chat-square-text"></i> Request bulk quote</button><?php else: ?><a class="btn btn-ark" href="<?= url('login.php?next=' . rawurlencode('office.php')) ?>"><i class="bi bi-lock"></i> Login to request bulk quote</a><?php endif; ?></div>
+  <div class="row g-4 row-cols-2 row-cols-lg-4"><?php foreach ($cats as $c): ?><div class="col"><a class="cat-tile" href="<?= url('category.php?slug=' . urlencode($c['slug'])) ?>"><div class="cat-arch"><img src="<?= img($c['image_path']) ?>" alt="" loading="lazy"></div><h3><?= e($c['name']) ?></h3><small><?= (int)$c['n'] ?> items</small></a></div><?php endforeach; ?></div>
+</div></section>
+<?php if ($prods): ?><section class="section section-tint"><div class="container"><div class="section-head"><div><span class="eyebrow">Products</span><h2>Office essentials</h2><p>Prices and availability are shown on each card; “Enquire for price” items are quoted individually.</p></div></div><div class="row g-4"><?php foreach ($prods as $p) product_card($p); ?></div></div></section><?php endif; ?>
+<section class="section" id="packages"><div class="container"><div class="section-head"><div><span class="eyebrow">Office packages</span><h2>Bundles &amp; bulk packs</h2><p>Save with ready-made bundles, or ask for a custom bulk quotation.</p></div></div>
+  <?php if (!$pk): ?><div class="empty-state"><i class="bi bi-boxes"></i><p class="mt-3">Office packages will appear here soon.</p></div><?php endif; ?>
+  <div class="row g-4"><?php foreach ($pk as $k) package_card($k, 'col-md-6 col-xl-3', 4); ?></div></div></section>
+<?php if ($offers): ?><section class="section section-tint"><div class="container"><div class="section-head"><div><span class="eyebrow">Bulk &amp; office offers</span><h2>Savings for businesses</h2></div><a class="link-arrow" href="<?= url('offers.php') ?>">All offers <i class="bi bi-arrow-right"></i></a></div><div class="row g-4"><?php foreach (array_slice($offers, 0, 3) as $o) offer_card($o, false, 'col-lg-4'); ?></div></div></section><?php endif; ?>
+<section class="section"><div class="container"><div class="panel p-4 p-md-5 text-center"><i class="bi bi-printer fs-1 text-orange"></i><h2 class="h3 mt-2">Need custom forms, invoice books or large orders?</h2><p class="text-muted mx-auto" style="max-width:60ch">Tell us what you need - size, quantity and design - and we will prepare a quotation.</p><?php if (current_user() && current_user()['role'] === 'customer'): ?><button class="btn btn-ark btn-lg" data-bs-toggle="modal" data-bs-target="#quoteModal" data-quote="Custom forms / bulk order"><i class="bi bi-chat-square-text"></i> Request a quote</button><?php else: ?><a class="btn btn-ark btn-lg" href="<?= url('login.php?next=' . rawurlencode('office.php')) ?>"><i class="bi bi-lock"></i> Login to request a quote</a><?php endif; ?></div></div></section>
+<?php require __DIR__ . '/includes/quote_modal.php'; require __DIR__ . '/includes/footer.php'; ?>

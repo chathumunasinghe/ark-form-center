@@ -1,0 +1,14 @@
+<?php
+require_once __DIR__ . '/_auth.php'; require_staff('customers');
+$id = (int)($_GET['id'] ?? 0); $s = $pdo->prepare("SELECT * FROM users WHERE id=? AND role='customer'"); $s->execute([$id]); $u = $s->fetch();
+if (!$u) { flash('danger', 'Customer not found.'); redirect('admin/customers.php'); }
+$orders = $pdo->prepare('SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC'); $orders->execute([$id]); $orders = $orders->fetchAll();
+$addr = $pdo->prepare('SELECT * FROM addresses WHERE user_id=?'); $addr->execute([$id]); $addr = $addr->fetchAll();
+$enq = $pdo->prepare('SELECT * FROM enquiries WHERE user_id=? ORDER BY created_at DESC LIMIT 10'); $enq->execute([$id]); $enq = $enq->fetchAll();
+admin_header($u['full_name'], 'customers', '<a class="btn btn-light" href="' . admin_url('customers.php') . '"><i class="bi bi-arrow-left"></i> Customers</a>');
+?>
+<div class="row g-3"><div class="col-lg-4"><div class="card-a mb-3"><h2>Profile</h2><dl class="detail-list mb-0"><dt>Email</dt><dd><?= e($u['email']) ?></dd><dt>Phone</dt><dd><?= e($u['phone']) ?></dd><dt>Registered</dt><dd><?= dt($u['created_at']) ?></dd><dt>Last login</dt><dd><?= dt($u['last_login_at']) ?></dd><dt>Status</dt><dd class="mb-0"><span class="badge text-bg-<?= $u['status'] === 'active' ? 'success' : 'secondary' ?>"><?= ucfirst($u['status']) ?></span></dd></dl></div>
+  <div class="card-a"><h2>Addresses</h2><?php foreach ($addr as $a): ?><div class="small border-bottom py-2"><b><?= e($a['label']) ?></b> <?= $a['is_default'] ? '<span class="badge text-bg-success">Default</span>' : '' ?><br><?= e($a['address_line']) ?>, <?= e($a['city']) ?></div><?php endforeach; ?><?php if (!$addr) echo '<p class="text-muted mb-0">No saved addresses</p>'; ?></div></div>
+<div class="col-lg-8"><div class="card-a mb-3"><h2>Order history</h2><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody><?php foreach ($orders as $o): ?><tr><td><a href="<?= admin_url('order-view.php?id=' . $o['id']) ?>"><?= e($o['order_number']) ?></a></td><td><?= dt($o['created_at'], 'd M Y') ?></td><td><?= money2($o['total_amount']) ?></td><td><?= badge($o['status'], ORDER_STATUS) ?></td></tr><?php endforeach; ?><?php if (!$orders): ?><tr><td colspan="4" class="text-muted text-center py-3">No orders</td></tr><?php endif; ?></tbody></table></div></div>
+  <div class="card-a"><h2>Enquiries</h2><?php foreach ($enq as $e1): ?><a class="d-flex justify-content-between text-decoration-none text-dark border-bottom py-2" href="<?= admin_url('enquiry-view.php?id=' . $e1['id']) ?>"><span><?= e(mb_strimwidth($e1['subject'] ?: $e1['message'], 0, 70, '…')) ?></span><?= badge($e1['status'], ENQ_STATUS) ?></a><?php endforeach; ?><?php if (!$enq) echo '<p class="text-muted mb-0">No enquiries</p>'; ?></div></div></div>
+<?php admin_footer();

@@ -1,0 +1,10 @@
+{
+  "name": "ark-form-center-otp-mailer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Node.js email OTP delivery service for ARK Form Center",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "dotenv": "^16.4.7", "nodemailer": "^6.10.1" }
+}

@@ -1,0 +1,3 @@
+/node-service/.env
+/node-service/node_modules/
+/config/safepay.local.php
